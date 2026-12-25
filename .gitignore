@@ -1,0 +1,9 @@
+# 构建产物
+bin/
+obj/
+
+# 编辑器/系统产生的临时文件
+.vs/
+*.user
+*.suo
+Thumbs.db

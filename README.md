@@ -5,6 +5,7 @@
 - 平台：Windows 10 / Windows 11
 - 框架：.NET 10（WPF），Windows 10 19041+（使用 WinRT `SystemMediaTransportControls`）
 - 许可证：见仓库根目录 `LICENSE`
+- English version: [README_EN.md](README_EN.md)
 
 ## 功能特性
 

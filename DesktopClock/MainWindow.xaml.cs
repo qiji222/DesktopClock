@@ -221,13 +221,15 @@ public partial class MainWindow : Window
     {
         if (_hovered && _cfg.HoverEffect)
         {
+            // 圆角底板 + 淡描边 + 柔和投影（Windows 11 浮层风格）
             var bg = ToColor(_cfg.HoverBg);
             bg.A = (byte)Math.Clamp(_cfg.HoverBgAlpha * 255, 0, 255);
-            RootGrid.Background = new SolidColorBrush(bg);
+            HoverCard.Background = new SolidColorBrush(bg);
+            HoverCard.Opacity = 1;
         }
         else
         {
-            RootGrid.Background = Brushes.Transparent;
+            HoverCard.Opacity = 0;
         }
     }
 

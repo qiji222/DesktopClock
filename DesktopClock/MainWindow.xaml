@@ -20,6 +20,26 @@
         MouseWheel="Window_MouseWheel"
         KeyDown="Window_KeyDown">
     <Grid x:Name="RootGrid" Background="Transparent">
+        <!-- 悬停底板：圆角卡片 + 柔和投影 + 淡描边 -->
+        <Border x:Name="HoverCard"
+                Margin="8"
+                CornerRadius="12"
+                Background="#CC101010"
+                BorderBrush="#33FFFFFF"
+                BorderThickness="1"
+                Opacity="0"
+                IsHitTestVisible="False">
+            <Border.Effect>
+                <DropShadowEffect x:Name="HoverShadow"
+                                  BlurRadius="18"
+                                  ShadowDepth="3"
+                                  Direction="270"
+                                  Opacity="0.35"
+                                  Color="#000000"
+                                  RenderingBias="Quality"/>
+            </Border.Effect>
+        </Border>
+
         <TextBlock x:Name="ClockText"
                    Text="00:00"
                    Foreground="#00FF9C"

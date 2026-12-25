@@ -76,17 +76,36 @@ public sealed class MediaWatcher
 
             var sessions = _manager.GetSessions();
             GlobalSystemMediaTransportControlsSession? picked = null;
+            var pickedRank = int.MaxValue;
+            var pickedPlaying = false;
             foreach (var s in sessions)
             {
                 var src = (s.SourceAppUserModelId ?? "").ToLowerInvariant();
-                if (_sources.Length > 0 && !_sources.Any(k => src.Contains(k)))
+                // 找到它在 media_sources 中的位置（越靠前优先级越高）；没匹配到则不参与
+                var rank = int.MaxValue;
+                for (var i = 0; i < _sources.Length; i++)
+                {
+                    if (src.Contains(_sources[i]))
+                    {
+                        rank = i;
+                        break;
+                    }
+                }
+                if (_sources.Length > 0 && rank == int.MaxValue)
                     continue;
+
                 var status = s.GetPlaybackInfo().PlaybackStatus;
-                if (picked == null || status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+                var playing = status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+
+                // 选择规则：优先“正在播放”；同为播放中或同为未播放时，按 media_sources 顺序
+                var better = picked == null
+                             || (playing && !pickedPlaying)
+                             || (playing == pickedPlaying && rank < pickedRank);
+                if (better)
                 {
                     picked = s;
-                    if (status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
-                        break;
+                    pickedRank = rank;
+                    pickedPlaying = playing;
                 }
             }
             if (picked == null) return info;
@@ -94,8 +113,7 @@ public sealed class MediaWatcher
             _session = picked;
             info.HasSession = true;
             info.Source = picked.SourceAppUserModelId ?? "";
-            info.IsPlaying = picked.GetPlaybackInfo().PlaybackStatus
-                == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            info.IsPlaying = pickedPlaying;
             var props = await picked.TryGetMediaPropertiesAsync();
             info.Title = props?.Title ?? "";
             info.Artist = props?.Artist ?? "";

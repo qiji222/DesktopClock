@@ -365,10 +365,12 @@ public partial class MainWindow : Window
     /// <summary>设置媒体标题；超出宽度且开启滚动时做跑马灯滚动。</summary>
     private void SetMediaText(string text)
     {
-        // 文本没变就不要重建动画（否则每次轮询（1 秒）都会重置滚动位置，看起来像卡顿/闪烁）
+        // 文本没变就不要重建动画（否则每次轮询（1 秒）都会重置滚动位置，看起来像卡顿/闪烁）。
+        // 但如果动画当前没在跑（比如鼠标移出时被 StopMarquee 停掉），必须重建，否则文字停在原地不动/不可见。
         var textChanged = !string.Equals(_mediaText, text, StringComparison.Ordinal);
         var sizeChanged = MediaTitleBox.ActualWidth != _lastBoxW;
-        if (!textChanged && !sizeChanged && _mediaText.Length > 0 && (MediaTitle.Text == text))
+        var animationAlive = _marqueeAnim != null;
+        if (!textChanged && !sizeChanged && _mediaText.Length > 0 && (MediaTitle.Text == text) && animationAlive)
             return;
         _mediaText = text;
         _lastBoxW = MediaTitleBox.ActualWidth;
@@ -410,6 +412,7 @@ public partial class MainWindow : Window
             RepeatBehavior = RepeatBehavior.Forever,
         };
         // 用动画驱动 Canvas.Left（自动化属性），不需要 Storyboard
+        _lastStartX = boxW;
         Canvas.SetLeft(MediaTitle, boxW);
         _marqueeAnim = anim;
         MediaTitle.BeginAnimation(Canvas.LeftProperty, anim);
@@ -419,7 +422,12 @@ public partial class MainWindow : Window
     {
         _marqueeAnim = null;
         MediaTitle.BeginAnimation(Canvas.LeftProperty, null);
+        // 停掉动画后 Canvas.Left 会停在动画最后一帧（负值，文字已在可见区外）。
+        // 复位到起点，避免下次悬停时文字停在屏幕外看不见。
+        Canvas.SetLeft(MediaTitle, _lastStartX);
     }
+
+    private double _lastStartX;
 
     private void PlayPauseButton_Click(object sender, RoutedEventArgs e)
     {

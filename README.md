@@ -430,8 +430,7 @@ If you don't know a player's ID, set `media_sources` to an empty array `[]`; all
 
 ```text
 desktop_clock_cs/
-├── README.md            (Chinese)
-├── README_EN.md         (English)
+├── README.md            (bilingual: Chinese + English)
 ├── LICENSE
 ├── .gitignore
 ├── .vscode/             tasks.json / settings.json

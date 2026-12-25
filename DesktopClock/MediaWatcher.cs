@@ -120,6 +120,32 @@ public sealed class MediaWatcher
         }
     }
 
+    /// <summary>上一曲。</summary>
+    public async Task SkipPreviousAsync()
+    {
+        try
+        {
+            if (_session == null) return;
+            await _session.TrySkipPreviousAsync();
+        }
+        catch
+        {
+        }
+    }
+
+    /// <summary>下一曲。</summary>
+    public async Task SkipNextAsync()
+    {
+        try
+        {
+            if (_session == null) return;
+            await _session.TrySkipNextAsync();
+        }
+        catch
+        {
+        }
+    }
+
     // ------------------------------------------------------------------ //
     // 系统主音量（IAudioEndpointVolume）
     // ------------------------------------------------------------------ //

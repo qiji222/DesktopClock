@@ -181,12 +181,24 @@
                 </Border>
                 <StackPanel Orientation="Horizontal"
                             HorizontalAlignment="Center">
+                    <Button x:Name="PrevButton"
+                            Content="⏮"
+                            Style="{StaticResource MediaButtonStyle}"
+                            Width="28" Height="24"
+                            Margin="0,0,4,0"
+                            Click="PrevButton_Click"/>
                     <Button x:Name="PlayPauseButton"
                             Content="▶"
                             Style="{StaticResource MediaButtonStyle}"
                             Width="30" Height="24"
-                            Margin="0,0,8,0"
+                            Margin="0,0,4,0"
                             Click="PlayPauseButton_Click"/>
+                    <Button x:Name="NextButton"
+                            Content="⏭"
+                            Style="{StaticResource MediaButtonStyle}"
+                            Width="28" Height="24"
+                            Margin="0,0,8,0"
+                            Click="NextButton_Click"/>
                     <TextBlock x:Name="VolumeIcon"
                                Text="🔊"
                                Foreground="#CCF2F2F2"
@@ -195,7 +207,7 @@
                                Margin="0,0,4,0"/>
                     <Slider x:Name="VolumeSlider"
                             Style="{StaticResource VolumeSliderStyle}"
-                            Width="110"
+                            Width="90"
                             ValueChanged="VolumeSlider_ValueChanged"/>
                 </StackPanel>
             </StackPanel>

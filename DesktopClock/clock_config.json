@@ -45,10 +45,10 @@
   "MediaScroll": true,
   "MediaScrollSpeed": 40,
   "MediaRefreshMs": 1000,
-  "MinWindowWidth": 240,
-  "MinWindowHeight": 140,
+  "MinWindowWidth": 260,
+  "MinWindowHeight": 150,
   "WindowSize": [
-    240,
+    260,
     167
   ]
 }

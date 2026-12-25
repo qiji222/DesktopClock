@@ -72,8 +72,9 @@ public partial class MainWindow : Window
         ClockText.FontWeight = _cfg.Bold ? FontWeights.Bold : FontWeights.Normal;
         ClockText.Foreground = new SolidColorBrush(ToColor(_cfg.RgbColor));
         Topmost = _cfg.Topmost;
-        MinWidth = Math.Max(80, _cfg.MinWindowWidth);
-        MinHeight = Math.Max(60, _cfg.MinWindowHeight);
+        // 下限提高到能完整显示“时间 + 标题 + ⏮▶⏭ + 音量条”
+        MinWidth = Math.Max(80, Math.Max(_cfg.MinWindowWidth, 260));
+        MinHeight = Math.Max(60, Math.Max(_cfg.MinWindowHeight, 150));
         // 恢复上次退出前的窗口大小；没有记录就用默认值（并按最小尺寸约束）
         if (_cfg.WindowSize is { Length: 2 })
         {
@@ -82,8 +83,8 @@ public partial class MainWindow : Window
         }
         else
         {
-            Width = Math.Max(MinWidth, 240);
-            Height = Math.Max(MinHeight, 140);
+            Width = Math.Max(MinWidth, 260);
+            Height = Math.Max(MinHeight, 150);
         }
     }
 
@@ -426,6 +427,34 @@ public partial class MainWindow : Window
         _ = TogglePlayPauseAsync();
     }
 
+    private void PrevButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_media == null) return;
+        _ = SkipAsync(prev: true);
+    }
+
+    private void NextButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_media == null) return;
+        _ = SkipAsync(prev: false);
+    }
+
+    private async Task SkipAsync(bool prev)
+    {
+        try
+        {
+            if (_media != null)
+            {
+                if (prev) await _media.SkipPreviousAsync();
+                else await _media.SkipNextAsync();
+            }
+        }
+        catch
+        {
+        }
+        await PollMediaAsync();
+    }
+
     private async Task TogglePlayPauseAsync()
     {
         try
@@ -539,8 +568,8 @@ public partial class MainWindow : Window
         var nw = _resizeStartRect.Width;
         var nh = _resizeStartRect.Height;
 
-        var minW = Math.Max(80, _cfg.MinWindowWidth);
-        var minH = Math.Max(60, _cfg.MinWindowHeight);
+        var minW = Math.Max(80, Math.Max(_cfg.MinWindowWidth, 260));
+        var minH = Math.Max(60, Math.Max(_cfg.MinWindowHeight, 150));
         if (_resizeEdges.Contains('e')) nw = Math.Max(minW, _resizeStartRect.Width + dx);
         if (_resizeEdges.Contains('s')) nh = Math.Max(minH, _resizeStartRect.Height + dy);
         if (_resizeEdges.Contains('w'))
@@ -805,8 +834,8 @@ public partial class MainWindow : Window
                 {
                     _cfg.MinWindowWidth = cfg.MinWindowWidth;
                     _cfg.MinWindowHeight = cfg.MinWindowHeight;
-                    MinWidth = Math.Max(80, cfg.MinWindowWidth);
-                    MinHeight = Math.Max(60, cfg.MinWindowHeight);
+                    MinWidth = Math.Max(80, Math.Max(cfg.MinWindowWidth, 260));
+                    MinHeight = Math.Max(60, Math.Max(cfg.MinWindowHeight, 150));
                 }
 
                 // 悬停效果 / 底板颜色

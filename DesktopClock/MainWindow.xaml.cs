@@ -377,6 +377,8 @@ public partial class MainWindow : Window
         var menu = new ContextMenu();
         menu.Items.Add(MenuItem("放大字号", (_, _) => ChangeFont(1, 4)));
         menu.Items.Add(MenuItem("缩小字号", (_, _) => ChangeFont(-1, 4)));
+        menu.Items.Add(MenuItem("输入字号…", (_, _) => SetFontByInput()));
+        menu.Items.Add(new Separator());
         menu.Items.Add(MenuItem("选择颜色…", (_, _) => PickColor()));
         menu.Items.Add(new Separator());
         menu.Items.Add(MenuItem("更透明  -", (_, _) => ChangeOpacity(-0.1)));
@@ -395,21 +397,28 @@ public partial class MainWindow : Window
         return item;
     }
 
+    private void SetFontByInput()
+    {
+        var value = NumberInputDialog.Show(
+            "输入字号", "字号（磅）：", ClockText.FontSize,
+            _cfg.MinFontSize, _cfg.MaxFontSize, this);
+        if (value is double v && Math.Abs(v - ClockText.FontSize) > 0.01)
+        {
+            ClockText.FontSize = v;
+            _cfg.FontSize = v;
+            SaveConfig();
+        }
+    }
+
     private void PickColor()
     {
-        // WPF 没有内置取色器，这里用简单的颜色循环：红→绿→白→黄→青
-        var colors = new[]
+        var rgb = ColorDialog.Show(_cfg.RgbColor, this);
+        if (rgb != null)
         {
-            new[] { 0, 255, 156 },
-            new[] { 255, 255, 255 },
-            new[] { 255, 0, 0 },
-            new[] { 0, 255, 0 },
-            new[] { 0, 150, 255 },
-        };
-        var idx = Array.FindIndex(colors, c => c[0] == _cfg.RgbColor[0] && c[1] == _cfg.RgbColor[1] && c[2] == _cfg.RgbColor[2]);
-        _cfg.RgbColor = colors[(idx + 1 + colors.Length) % colors.Length];
-        ClockText.Foreground = new SolidColorBrush(ToColor(_cfg.RgbColor));
-        SaveConfig();
+            _cfg.RgbColor = rgb;
+            ClockText.Foreground = new SolidColorBrush(ToColor(rgb));
+            SaveConfig();
+        }
     }
 
     private void ChangeOpacity(double delta)

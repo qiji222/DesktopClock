@@ -364,36 +364,42 @@ public partial class MainWindow : Window
     /// <summary>设置媒体标题；超出宽度且开启滚动时做跑马灯滚动。</summary>
     private void SetMediaText(string text)
     {
+        // 文本没变就不要重建动画（否则每次轮询（1 秒）都会重置滚动位置，看起来像卡顿/闪烁）
+        var textChanged = !string.Equals(_mediaText, text, StringComparison.Ordinal);
+        var sizeChanged = MediaTitleBox.ActualWidth != _lastBoxW;
+        if (!textChanged && !sizeChanged && _mediaText.Length > 0 && (MediaTitle.Text == text))
+            return;
         _mediaText = text;
+        _lastBoxW = MediaTitleBox.ActualWidth;
         MediaTitle.Text = text;
+
+        MediaTitleBox.ClipToBounds = true;
+        // 用固定宽度测量文本（不受 Canvas 约束），这样超长文本能算出真实宽度
         MediaTitle.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var textW = MediaTitle.DesiredSize.Width;
         var boxW = Math.Max(60, MediaTitleBox.ActualWidth > 0 ? MediaTitleBox.ActualWidth : 200);
 
         if (_cfg.MediaScroll && textW > boxW + 1)
         {
-            // 跑马灯：文本从右向左循环滚动
-            MediaTitleCanvas.Width = textW;
-            Canvas.SetLeft(MediaTitle, 0);
-            MediaTitleBox.ClipToBounds = true;
+            // 跑马灯：文本从右向左循环滚动（用主时间线动画驱动 Canvas.Left，避免 Storyboard 定位问题）
+            MediaTitleCanvas.Width = boxW;
             StartMarquee(textW, boxW);
         }
         else
         {
             StopMarquee();
-            MediaTitleBox.ClipToBounds = true;
             MediaTitleCanvas.Width = boxW;
             Canvas.SetLeft(MediaTitle, (boxW - textW) / 2);
         }
     }
 
     private string _mediaText = "";
-    private Storyboard? _marquee;
+    private double _lastBoxW = -1;
+    private DoubleAnimation? _marqueeAnim;
 
     private void StartMarquee(double textW, double boxW)
     {
         StopMarquee();
-        var sb = new Storyboard();
 
         var anim = new DoubleAnimation
         {
@@ -402,22 +408,16 @@ public partial class MainWindow : Window
             Duration = new Duration(TimeSpan.FromSeconds((boxW + textW) / Math.Max(8, _cfg.MediaScrollSpeed))),
             RepeatBehavior = RepeatBehavior.Forever,
         };
+        // 用动画驱动 Canvas.Left（自动化属性），不需要 Storyboard
         Canvas.SetLeft(MediaTitle, boxW);
-        Storyboard.SetTarget(anim, MediaTitle);
-        Storyboard.SetTargetProperty(anim, new PropertyPath("(Canvas.Left)"));
-        sb.Children.Add(anim);
-
-        _marquee = sb;
-        sb.Begin(this, true);
+        _marqueeAnim = anim;
+        MediaTitle.BeginAnimation(Canvas.LeftProperty, anim);
     }
 
     private void StopMarquee()
     {
-        if (_marquee != null)
-        {
-            _marquee.Stop(this);
-            _marquee = null;
-        }
+        _marqueeAnim = null;
+        MediaTitle.BeginAnimation(Canvas.LeftProperty, null);
     }
 
     private void PlayPauseButton_Click(object sender, RoutedEventArgs e)

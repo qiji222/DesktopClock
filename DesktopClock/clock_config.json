@@ -25,7 +25,7 @@
   "resize_handle": 9,
   "resize_sensitivity": 0.6,
   "show_media": true,
-  "media_sources": ["chrome", "msedge"],
+  "media_sources": [],
   "media_show_field": "title",
   "media_refresh_ms": 1000,
   "min_window_width": 240,

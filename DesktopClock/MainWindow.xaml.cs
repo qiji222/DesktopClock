@@ -388,7 +388,6 @@ public partial class MainWindow : Window
         menu.Items.Add(MenuItem("不透明度 100%", (_, _) => SetOpacity(1.0)));
         menu.Items.Add(new Separator());
         menu.Items.Add(MenuItem("退出", (_, _) => Close()));
-        ApplyMenuStyle(menu);
         menu.IsOpen = true;
         e.Handled = true;
     }
@@ -398,43 +397,6 @@ public partial class MainWindow : Window
         var item = new MenuItem { Header = header };
         item.Click += handler;
         return item;
-    }
-
-    /// <summary>
-    /// 只改配色：不替换任何 ControlTemplate，保留原生菜单的键盘导航、悬停高亮和点击行为。
-    /// </summary>
-    private static void ApplyMenuStyle(ContextMenu menu)
-    {
-        var bg = new SolidColorBrush(Color.FromArgb(0xE8, 0x1C, 0x1C, 0x1E));
-        var border = new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF));
-        var fg = new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF2));
-        var sep = new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF));
-
-        // 菜单容器：深色底 + 细描边
-        menu.Background = bg;
-        menu.Foreground = fg;
-        menu.BorderBrush = border;
-        menu.BorderThickness = new Thickness(1);
-        menu.Padding = new Thickness(4);
-        menu.Margin = new Thickness(0);
-        menu.SnapsToDevicePixels = true;
-        menu.UseLayoutRounding = true;
-
-        // 菜单项：浅色文字、留白，悬停高亮由 WPF 原生模板提供
-        foreach (var item in menu.Items)
-        {
-            if (item is MenuItem mi)
-            {
-                mi.Foreground = fg;
-                mi.Padding = new Thickness(10, 7, 16, 7);
-                mi.FontSize = 13;
-            }
-            else if (item is Separator s)
-            {
-                s.Background = sep;
-                s.Margin = new Thickness(8, 4, 8, 4);
-            }
-        }
     }
 
     private void SetFontByInput()

@@ -59,7 +59,10 @@ public class ClockConfig
 
     /// <summary>窗口最小尺寸（像素），保证时间与播放信息都能显示。</summary>
     public int MinWindowWidth { get; set; } = 240;
-    public int MinWindowHeight { get; set; } = 120;
+    public int MinWindowHeight { get; set; } = 140;
+
+    /// <summary>上次窗口大小 [宽, 高]；null 表示使用默认尺寸。</summary>
+    public int[]? WindowSize { get; set; } = null;
 
     private static readonly JsonSerializerOptions JsonOpts = new()
     {

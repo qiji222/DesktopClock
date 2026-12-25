@@ -55,6 +55,9 @@ public partial class MainWindow : Window
         };
 
         Loaded += (_, _) => UpdateClock(force: true);
+
+        // 退出前保存窗口位置和大小
+        Closing += (_, _) => SaveConfig();
     }
 
     // ------------------------------------------------------------------ //
@@ -68,10 +71,19 @@ public partial class MainWindow : Window
         ClockText.FontWeight = _cfg.Bold ? FontWeights.Bold : FontWeights.Normal;
         ClockText.Foreground = new SolidColorBrush(ToColor(_cfg.RgbColor));
         Topmost = _cfg.Topmost;
-        Width = 240;
-        Height = 120;
         MinWidth = Math.Max(80, _cfg.MinWindowWidth);
         MinHeight = Math.Max(60, _cfg.MinWindowHeight);
+        // 恢复上次退出前的窗口大小；没有记录就用默认值（并按最小尺寸约束）
+        if (_cfg.WindowSize is { Length: 2 })
+        {
+            Width = Math.Max(MinWidth, _cfg.WindowSize[0]);
+            Height = Math.Max(MinHeight, _cfg.WindowSize[1]);
+        }
+        else
+        {
+            Width = Math.Max(MinWidth, 240);
+            Height = Math.Max(MinHeight, 140);
+        }
     }
 
     private static Color ToColor(int[] rgb)
@@ -483,6 +495,8 @@ public partial class MainWindow : Window
             _resizeEdges = "";
             ReleaseMouseCapture();
             Cursor = Cursors.Arrow;
+            // 缩放结束后记录当前窗口大小，退出后可恢复
+            SaveConfig();
         }
     }
 
@@ -656,6 +670,7 @@ public partial class MainWindow : Window
         try
         {
             _cfg.Position = new[] { (int)Math.Round(Left), (int)Math.Round(Top) };
+            _cfg.WindowSize = new[] { (int)Math.Round(Width), (int)Math.Round(Height) };
             File.WriteAllText(_configPath, _cfg.ToJson());
         }
         catch

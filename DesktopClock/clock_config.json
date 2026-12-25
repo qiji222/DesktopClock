@@ -44,5 +44,6 @@
   "MediaShowField": "title",
   "MediaRefreshMs": 1000,
   "MinWindowWidth": 240,
-  "MinWindowHeight": 120
+  "MinWindowHeight": 140,
+  "WindowSize": null
 }

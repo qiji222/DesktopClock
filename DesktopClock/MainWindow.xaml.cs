@@ -232,12 +232,18 @@ public partial class MainWindow : Window
     {
         if (_hovered && _cfg.HoverEffect)
         {
-            // 圆角底板 + 淡描边 + 柔和投影（Windows 11 浮层风格）
+            // 渐变底板（上亮下暗）沿用配置里的 hover_bg 色
             var bg = ToColor(_cfg.HoverBg);
-            bg.A = (byte)Math.Clamp(_cfg.HoverBgAlpha * 255, 0, 255);
-            HoverCard.Background = new SolidColorBrush(bg);
+            var a0 = (byte)Math.Clamp(_cfg.HoverBgAlpha * 255, 0, 255);
+            var top = Color.FromArgb(a0, bg.R, bg.G, bg.B);
+            var bottom = Color.FromArgb((byte)(a0 * 0.82), bg.R, bg.G, bg.B);
+            var brush = new LinearGradientBrush(top, bottom, 90);
+            HoverCard.Background = brush;
             HoverCard.Opacity = 1;
             MediaPanel.Visibility = _cfg.ShowMedia
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            MediaDivider.Visibility = _cfg.ShowMedia
                 ? Visibility.Visible
                 : Visibility.Collapsed;
             if (_cfg.ShowMedia)
@@ -249,6 +255,7 @@ public partial class MainWindow : Window
         {
             HoverCard.Opacity = 0;
             MediaPanel.Visibility = Visibility.Collapsed;
+            MediaDivider.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -568,6 +575,9 @@ public partial class MainWindow : Window
     private void ToggleShowMediaState()
     {
         MediaPanel.Visibility = _cfg.ShowMedia && _hovered
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        MediaDivider.Visibility = _cfg.ShowMedia && _hovered
             ? Visibility.Visible
             : Visibility.Collapsed;
         if (_cfg.ShowMedia)

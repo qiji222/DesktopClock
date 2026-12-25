@@ -19,16 +19,113 @@
         MouseRightButtonUp="Window_MouseRightButtonUp"
         MouseWheel="Window_MouseWheel"
         KeyDown="Window_KeyDown">
+    <Window.Resources>
+        <!-- 播放/暂停按钮：深色圆角，悬停高亮 -->
+        <Style x:Key="MediaButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#22FFFFFF"/>
+            <Setter Property="Foreground" Value="#F2F2F2"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="0">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#44FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#66FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 音量滑块：细轨道 + 圆形滑块 -->
+        <Style x:Key="VolumeSliderStyle" TargetType="Slider">
+            <Setter Property="Minimum" Value="0"/>
+            <Setter Property="Maximum" Value="1"/>
+            <Setter Property="SmallChange" Value="0.05"/>
+            <Setter Property="LargeChange" Value="0.1"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid VerticalAlignment="Center" Height="18">
+                            <Border Height="4" CornerRadius="2"
+                                    Background="#33FFFFFF"
+                                    VerticalAlignment="Center"/>
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="Slider.DecreaseLarge" Opacity="0">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Background="Transparent"/>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="Slider.IncreaseLarge" Opacity="0">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Background="Transparent"/>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Width="12" Height="12">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Ellipse x:Name="ThumbEllipse"
+                                                         Fill="#F2F2F2"
+                                                         Stroke="#66FFFFFF"
+                                                         StrokeThickness="1"/>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="ThumbEllipse"
+                                                                Property="Fill" Value="#FFFFFF"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
     <Grid x:Name="RootGrid" Background="Transparent">
-        <!-- 悬停底板：圆角卡片 + 柔和投影 + 淡描边 -->
+        <!-- 悬停底板：上亮下暗的渐变 + 圆角 + 柔和投影 + 淡描边 -->
         <Border x:Name="HoverCard"
                 Margin="8"
                 CornerRadius="12"
-                Background="#CC101010"
                 BorderBrush="#33FFFFFF"
                 BorderThickness="1"
                 Opacity="0"
                 IsHitTestVisible="False">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#E81A1A1C" Offset="0"/>
+                    <GradientStop Color="#CC101012" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
             <Border.Effect>
                 <DropShadowEffect x:Name="HoverShadow"
                                   BlurRadius="18"
@@ -43,14 +140,25 @@
         <!-- 内容：时间 + 悬停时显示的后台音频信息 -->
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
                     x:Name="ContentPanel">
+            <!-- 时间：等宽数字，避免数字变化时宽度跳动 -->
             <TextBlock x:Name="ClockText"
                        Text="00:00"
                        Foreground="#00FF9C"
                        FontSize="48"
                        FontWeight="Bold"
+                       FontFamily="Segoe UI"
+                       Typography.NumeralAlignment="Tabular"
+                       Typography.NumeralStyle="Normal"
                        HorizontalAlignment="Center"
                        TextAlignment="Center"
                        Margin="14,8"/>
+
+            <!-- 分隔线（仅悬停时与媒体区一起出现） -->
+            <Border x:Name="MediaDivider"
+                    Height="1"
+                    Margin="16,0,16,6"
+                    Background="#22FFFFFF"
+                    Visibility="Collapsed"/>
 
             <!-- 媒体信息：只在悬停时显示（悬停卡片里），内容由代码填充 -->
             <StackPanel x:Name="MediaPanel"
@@ -60,31 +168,30 @@
                         Visibility="Collapsed">
                 <TextBlock x:Name="MediaTitle"
                            Text="无播放"
-                           Foreground="#F2F2F2"
+                           Foreground="#CCF2F2F2"
                            FontSize="12"
                            HorizontalAlignment="Center"
                            TextAlignment="Center"
                            TextTrimming="CharacterEllipsis"
-                           MaxWidth="240"/>
+                           MaxWidth="240"
+                           Margin="0,0,0,6"/>
                 <StackPanel Orientation="Horizontal"
-                            HorizontalAlignment="Center"
-                            Margin="0,6,0,0">
+                            HorizontalAlignment="Center">
                     <Button x:Name="PlayPauseButton"
                             Content="▶"
-                            Width="28" Height="24"
-                            FontSize="12"
-                            Padding="0"
+                            Style="{StaticResource MediaButtonStyle}"
+                            Width="30" Height="24"
                             Margin="0,0,8,0"
-                            Focusable="False"
                             Click="PlayPauseButton_Click"/>
-                    <TextBlock Text="🔊" Foreground="#F2F2F2" FontSize="12"
-                               VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <TextBlock x:Name="VolumeIcon"
+                               Text="🔊"
+                               Foreground="#CCF2F2F2"
+                               FontSize="12"
+                               VerticalAlignment="Center"
+                               Margin="0,0,4,0"/>
                     <Slider x:Name="VolumeSlider"
+                            Style="{StaticResource VolumeSliderStyle}"
                             Width="110"
-                            Minimum="0" Maximum="1"
-                            SmallChange="0.05" LargeChange="0.1"
-                            VerticalAlignment="Center"
-                            Focusable="False"
                             ValueChanged="VolumeSlider_ValueChanged"/>
                 </StackPanel>
             </StackPanel>

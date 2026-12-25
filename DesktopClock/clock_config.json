@@ -38,7 +38,8 @@
   "ShowMedia": true,
   "MediaSources": [
     "chrome",
-    "msedge"
+    "msedge",
+    "cloudmusic"
   ],
   "MediaShowField": "title",
   "MediaRefreshMs": 1000,

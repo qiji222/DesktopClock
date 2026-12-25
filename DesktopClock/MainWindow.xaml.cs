@@ -70,6 +70,8 @@ public partial class MainWindow : Window
         Topmost = _cfg.Topmost;
         Width = 240;
         Height = 120;
+        MinWidth = Math.Max(80, _cfg.MinWindowWidth);
+        MinHeight = Math.Max(60, _cfg.MinWindowHeight);
     }
 
     private static Color ToColor(int[] rgb)
@@ -442,16 +444,18 @@ public partial class MainWindow : Window
         var nw = _resizeStartRect.Width;
         var nh = _resizeStartRect.Height;
 
-        if (_resizeEdges.Contains('e')) nw = Math.Max(40, _resizeStartRect.Width + dx);
-        if (_resizeEdges.Contains('s')) nh = Math.Max(30, _resizeStartRect.Height + dy);
+        var minW = Math.Max(80, _cfg.MinWindowWidth);
+        var minH = Math.Max(60, _cfg.MinWindowHeight);
+        if (_resizeEdges.Contains('e')) nw = Math.Max(minW, _resizeStartRect.Width + dx);
+        if (_resizeEdges.Contains('s')) nh = Math.Max(minH, _resizeStartRect.Height + dy);
         if (_resizeEdges.Contains('w'))
         {
-            nw = Math.Max(40, _resizeStartRect.Width - dx);
+            nw = Math.Max(minW, _resizeStartRect.Width - dx);
             nx = _resizeStartRect.X + (_resizeStartRect.Width - nw);
         }
         if (_resizeEdges.Contains('n'))
         {
-            nh = Math.Max(30, _resizeStartRect.Height - dy);
+            nh = Math.Max(minH, _resizeStartRect.Height - dy);
             ny = _resizeStartRect.Y + (_resizeStartRect.Height - nh);
         }
 
@@ -518,6 +522,11 @@ public partial class MainWindow : Window
         menu.Items.Add(MenuItem("更不透明 +", (_, _) => ChangeOpacity(0.1)));
         menu.Items.Add(MenuItem("不透明度 100%", (_, _) => SetOpacity(1.0)));
         menu.Items.Add(new Separator());
+        menu.Items.Add(MenuItem("音频源…", (_, _) => EditMediaSources()));
+        menu.Items.Add(MenuItem(
+            _cfg.ShowMedia ? "✓ 显示播放信息" : "显示播放信息",
+            (_, _) => ToggleShowMedia()));
+        menu.Items.Add(new Separator());
         menu.Items.Add(MenuItem("退出", (_, _) => Close()));
         menu.IsOpen = true;
         e.Handled = true;
@@ -528,6 +537,50 @@ public partial class MainWindow : Window
         var item = new MenuItem { Header = header };
         item.Click += handler;
         return item;
+    }
+
+    /// <summary>弹出输入框编辑音频源关键字（逗号分隔），保存后重建监听。</summary>
+    private void EditMediaSources()
+    {
+        var current = string.Join(", ", _cfg.MediaSources ?? Array.Empty<string>());
+        var value = TextInputDialog.Show(
+            "音频源", "播放器关键字（逗号分隔，空=全部）：", current, this);
+        if (value == null) return;
+        _cfg.MediaSources = value
+            .Split(new[] { ',', '，', ';', '；', ' ' },
+                StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => s.Trim())
+            .Where(s => s.Length > 0)
+            .ToArray();
+        SaveConfig();
+        RestartMedia();
+    }
+
+    /// <summary>切换是否显示后台播放信息。</summary>
+    private void ToggleShowMedia()
+    {
+        _cfg.ShowMedia = !_cfg.ShowMedia;
+        SaveConfig();
+        MediaPanel.Visibility = _cfg.ShowMedia && _hovered
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        if (_cfg.ShowMedia)
+        {
+            if (_media == null) StartMedia();
+            else RestartMedia();
+        }
+        else
+        {
+            _media = null;
+        }
+    }
+
+    private void RestartMedia()
+    {
+        _media = null;
+        _mediaInitialized = false;
+        _mediaInfo = new MediaInfo();
+        if (_cfg.ShowMedia) StartMedia();
     }
 
     private void SetFontByInput()

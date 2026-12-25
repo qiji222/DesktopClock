@@ -57,6 +57,10 @@ public class ClockConfig
     /// <summary>刷新间隔（毫秒）。</summary>
     public int MediaRefreshMs { get; set; } = 1000;
 
+    /// <summary>窗口最小尺寸（像素），保证时间与播放信息都能显示。</summary>
+    public int MinWindowWidth { get; set; } = 240;
+    public int MinWindowHeight { get; set; } = 120;
+
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
         PropertyNameCaseInsensitive = true,

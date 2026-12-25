@@ -27,5 +27,7 @@
   "show_media": true,
   "media_sources": ["chrome", "msedge"],
   "media_show_field": "title",
-  "media_refresh_ms": 1000
+  "media_refresh_ms": 1000,
+  "min_window_width": 240,
+  "min_window_height": 120
 }

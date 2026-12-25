@@ -260,6 +260,7 @@ public partial class MainWindow : Window
             MediaDivider.Visibility = _cfg.ShowMedia
                 ? Visibility.Visible
                 : Visibility.Collapsed;
+            CloseButton.Visibility = Visibility.Visible;
             if (_cfg.ShowMedia)
             {
                 UpdateMediaUi(force: true);
@@ -270,8 +271,14 @@ public partial class MainWindow : Window
             HoverCard.Opacity = 0;
             MediaPanel.Visibility = Visibility.Collapsed;
             MediaDivider.Visibility = Visibility.Collapsed;
+            CloseButton.Visibility = Visibility.Collapsed;
             StopMarquee();
         }
+    }
+
+    private void CloseButton_Click(object sender, RoutedEventArgs e)
+    {
+        Close();
     }
 
     // ------------------------------------------------------------------ //

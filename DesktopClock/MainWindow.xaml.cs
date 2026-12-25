@@ -345,7 +345,7 @@ public partial class MainWindow : Window
     {
         var field = (_cfg.MediaShowField ?? "title").Trim().ToLowerInvariant();
         var title = info.Title?.Trim() ?? "";
-        var artist = NormalizeArtists(info.Artist);
+        var artist = info.Artist?.Trim() ?? "";
         string text;
         if (field == "artist")
             text = string.IsNullOrWhiteSpace(artist) ? title : artist;
@@ -359,20 +359,6 @@ public partial class MainWindow : Window
             text = string.IsNullOrWhiteSpace(title) ? artist : title;
         if (string.IsNullOrWhiteSpace(text)) text = "未知音频";
         return text;
-    }
-
-    private static string NormalizeArtists(string? raw)
-    {
-        if (string.IsNullOrWhiteSpace(raw)) return "";
-        var s = raw.Trim();
-        // 服务器 / 播放器可能用 | ; 、 等分隔多个歌手，统一成 " / "
-        s = s.Replace("|", " / ");
-        s = s.Replace(";", " / ");
-        s = s.Replace("；", " / ");
-        s = s.Replace("、", " / ");
-        // 清理多余空格
-        var parts = s.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-        return string.Join(" ", parts);
     }
 
     /// <summary>设置媒体标题；超出宽度且开启滚动时做跑马灯滚动。</summary>

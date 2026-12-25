@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
 namespace DesktopClock;
@@ -268,6 +269,7 @@ public partial class MainWindow : Window
             HoverCard.Opacity = 0;
             MediaPanel.Visibility = Visibility.Collapsed;
             MediaDivider.Visibility = Visibility.Collapsed;
+            StopMarquee();
         }
     }
 
@@ -328,19 +330,93 @@ public partial class MainWindow : Window
         var info = _mediaInfo;
         if (!info.HasSession)
         {
-            MediaTitle.Text = "无播放";
+            SetMediaText("无播放");
             PlayPauseButton.Content = "▶";
         }
         else
         {
-            var showArtist = string.Equals(_cfg.MediaShowField, "artist", StringComparison.OrdinalIgnoreCase);
-            var text = showArtist ? info.Artist : info.Title;
-            if (string.IsNullOrWhiteSpace(text))
-                text = showArtist ? info.Title : info.Artist;
-            if (string.IsNullOrWhiteSpace(text))
-                text = "未知音频";
-            MediaTitle.Text = text.Length > 40 ? text.Substring(0, 40) + "…" : text;
+            SetMediaText(BuildMediaText(info));
             PlayPauseButton.Content = info.IsPlaying ? "⏸" : "▶";
+        }
+    }
+
+    /// <summary>按配置拼出要显示的文本：歌名 / 歌手 / 歌名 - 歌手。</summary>
+    private string BuildMediaText(MediaInfo info)
+    {
+        var field = (_cfg.MediaShowField ?? "title").Trim().ToLowerInvariant();
+        var title = info.Title?.Trim() ?? "";
+        var artist = info.Artist?.Trim() ?? "";
+        string text;
+        if (field == "artist")
+            text = string.IsNullOrWhiteSpace(artist) ? title : artist;
+        else if (field == "both" || field == "all")
+            text = string.IsNullOrWhiteSpace(title)
+                ? artist
+                : string.IsNullOrWhiteSpace(artist)
+                    ? title
+                    : $"{title} - {artist}";
+        else
+            text = string.IsNullOrWhiteSpace(title) ? artist : title;
+        if (string.IsNullOrWhiteSpace(text)) text = "未知音频";
+        return text;
+    }
+
+    /// <summary>设置媒体标题；超出宽度且开启滚动时做跑马灯滚动。</summary>
+    private void SetMediaText(string text)
+    {
+        _mediaText = text;
+        MediaTitle.Text = text;
+        MediaTitle.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var textW = MediaTitle.DesiredSize.Width;
+        var boxW = Math.Max(60, MediaTitleBox.ActualWidth > 0 ? MediaTitleBox.ActualWidth : 200);
+
+        if (_cfg.MediaScroll && textW > boxW + 1)
+        {
+            // 跑马灯：文本从右向左循环滚动
+            MediaTitleCanvas.Width = textW;
+            Canvas.SetLeft(MediaTitle, 0);
+            MediaTitleBox.ClipToBounds = true;
+            StartMarquee(textW, boxW);
+        }
+        else
+        {
+            StopMarquee();
+            MediaTitleBox.ClipToBounds = true;
+            MediaTitleCanvas.Width = boxW;
+            Canvas.SetLeft(MediaTitle, (boxW - textW) / 2);
+        }
+    }
+
+    private string _mediaText = "";
+    private Storyboard? _marquee;
+
+    private void StartMarquee(double textW, double boxW)
+    {
+        StopMarquee();
+        var sb = new Storyboard();
+
+        var anim = new DoubleAnimation
+        {
+            From = boxW,
+            To = -textW,
+            Duration = new Duration(TimeSpan.FromSeconds((boxW + textW) / Math.Max(8, _cfg.MediaScrollSpeed))),
+            RepeatBehavior = RepeatBehavior.Forever,
+        };
+        Canvas.SetLeft(MediaTitle, boxW);
+        Storyboard.SetTarget(anim, MediaTitle);
+        Storyboard.SetTargetProperty(anim, new PropertyPath("(Canvas.Left)"));
+        sb.Children.Add(anim);
+
+        _marquee = sb;
+        sb.Begin(this, true);
+    }
+
+    private void StopMarquee()
+    {
+        if (_marquee != null)
+        {
+            _marquee.Stop(this);
+            _marquee = null;
         }
     }
 
@@ -602,6 +678,7 @@ public partial class MainWindow : Window
         else
         {
             _media = null;
+            StopMarquee();
         }
     }
 
@@ -757,6 +834,13 @@ public partial class MainWindow : Window
                 if (cfg.MediaRefreshMs != _cfg.MediaRefreshMs)
                 {
                     _cfg.MediaRefreshMs = cfg.MediaRefreshMs;
+                }
+                if (cfg.MediaScroll != _cfg.MediaScroll
+                    || Math.Abs(cfg.MediaScrollSpeed - _cfg.MediaScrollSpeed) > 0.01)
+                {
+                    _cfg.MediaScroll = cfg.MediaScroll;
+                    _cfg.MediaScrollSpeed = cfg.MediaScrollSpeed;
+                    UpdateMediaUi(force: true);
                 }
                 if (!StringArrayEquals(cfg.MediaSources, _cfg.MediaSources))
                 {

@@ -166,15 +166,19 @@
                         HorizontalAlignment="Center"
                         Margin="10,0,10,10"
                         Visibility="Collapsed">
-                <TextBlock x:Name="MediaTitle"
-                           Text="无播放"
-                           Foreground="#CCF2F2F2"
-                           FontSize="12"
-                           HorizontalAlignment="Center"
-                           TextAlignment="Center"
-                           TextTrimming="CharacterEllipsis"
-                           MaxWidth="240"
-                           Margin="0,0,0,6"/>
+                <Border x:Name="MediaTitleBox"
+                        Height="16"
+                        ClipToBounds="True">
+                    <Canvas x:Name="MediaTitleCanvas"
+                            Height="16"
+                            ClipToBounds="True">
+                        <TextBlock x:Name="MediaTitle"
+                                   Text="无播放"
+                                   Foreground="#CCF2F2F2"
+                                   FontSize="12"
+                                   VerticalAlignment="Center"/>
+                    </Canvas>
+                </Border>
                 <StackPanel Orientation="Horizontal"
                             HorizontalAlignment="Center">
                     <Button x:Name="PlayPauseButton"

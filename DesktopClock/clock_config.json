@@ -9,8 +9,8 @@
     156
   ],
   "Position": [
-    1331,
-    501
+    1181,
+    604
   ],
   "Topmost": true,
   "FullscreenOverlay": true,
@@ -41,9 +41,14 @@
     "msedge",
     "cloudmusic"
   ],
-  "MediaShowField": "title",
+  "MediaShowField": "both",
+  "MediaScroll": true,
+  "MediaScrollSpeed": 40,
   "MediaRefreshMs": 1000,
   "MinWindowWidth": 240,
   "MinWindowHeight": 140,
-  "WindowSize": null
+  "WindowSize": [
+    240,
+    167
+  ]
 }

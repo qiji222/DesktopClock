@@ -51,8 +51,14 @@ public class ClockConfig
     /// <summary>允许的会话源关键字（不区分大小写，匹配 AppUserModelId）；空=全部。</summary>
     public string[] MediaSources { get; set; } = new[] { "chrome", "msedge" };
 
-    /// <summary>显示字段：title = 歌名，artist = 歌手。</summary>
+    /// <summary>显示字段：title = 歌名，artist = 歌手，both = 歌名 - 歌手。</summary>
     public string MediaShowField { get; set; } = "title";
+
+    /// <summary>文字超出宽度时是否滚动显示。</summary>
+    public bool MediaScroll { get; set; } = true;
+
+    /// <summary>滚动速度（像素/秒）。</summary>
+    public double MediaScrollSpeed { get; set; } = 40;
 
     /// <summary>刷新间隔（毫秒）。</summary>
     public int MediaRefreshMs { get; set; } = 1000;

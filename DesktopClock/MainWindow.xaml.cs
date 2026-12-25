@@ -1,7 +1,9 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -26,6 +28,12 @@ public partial class MainWindow : Window
     private Rect _resizeStartRect;
     private string _lastText = "";
     private DateTime _lastWatch = DateTime.MinValue;
+    private MediaWatcher? _media;
+    private MediaInfo _mediaInfo = new();
+    private bool _mediaInitialized;
+    private bool _suppressVolumeEvent;
+    private DateTime _lastMediaPoll = DateTime.MinValue;
+    private DateTime _lastMediaUI = DateTime.MinValue;
 
     public MainWindow(ClockConfig cfg, string configPath)
     {
@@ -43,6 +51,7 @@ public partial class MainWindow : Window
             PlaceInitial();
             StartSecondTimer();
             StartWatcher();
+            StartMedia();
         };
 
         Loaded += (_, _) => UpdateClock(force: true);
@@ -226,11 +235,133 @@ public partial class MainWindow : Window
             bg.A = (byte)Math.Clamp(_cfg.HoverBgAlpha * 255, 0, 255);
             HoverCard.Background = new SolidColorBrush(bg);
             HoverCard.Opacity = 1;
+            MediaPanel.Visibility = _cfg.ShowMedia
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            if (_cfg.ShowMedia)
+            {
+                UpdateMediaUi(force: true);
+            }
         }
         else
         {
             HoverCard.Opacity = 0;
+            MediaPanel.Visibility = Visibility.Collapsed;
         }
+    }
+
+    // ------------------------------------------------------------------ //
+    // 后台音频（SMTC 会话）：标题/歌手 + 播放暂停 + 系统主音量
+    // ------------------------------------------------------------------ //
+    private void StartMedia()
+    {
+        if (!_cfg.ShowMedia) return;
+        _media = new MediaWatcher(_cfg.MediaSources ?? Array.Empty<string>());
+        _ = InitMediaAsync();
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        timer.Tick += (_, _) =>
+        {
+            if (DateTime.Now - _lastMediaPoll <
+                TimeSpan.FromMilliseconds(Math.Max(200, _cfg.MediaRefreshMs))) return;
+            _lastMediaPoll = DateTime.Now;
+            _ = PollMediaAsync();
+        };
+        timer.Start();
+        UpdateVolumeUi();
+    }
+
+    private async Task InitMediaAsync()
+    {
+        try
+        {
+            if (_media != null)
+                _mediaInitialized = await _media.InitializeAsync();
+        }
+        catch
+        {
+            _mediaInitialized = false;
+        }
+        await PollMediaAsync();
+    }
+
+    private async Task PollMediaAsync()
+    {
+        if (_media == null || !_cfg.ShowMedia) return;
+        try
+        {
+            var info = await _media.ReadAsync();
+            _mediaInfo = info;
+            UpdateMediaUi();
+        }
+        catch
+        {
+        }
+    }
+
+    private void UpdateMediaUi(bool force = false)
+    {
+        if (!_cfg.ShowMedia) return;
+        if (!force && DateTime.Now - _lastMediaUI < TimeSpan.FromMilliseconds(80)) return;
+        _lastMediaUI = DateTime.Now;
+
+        var info = _mediaInfo;
+        if (!info.HasSession)
+        {
+            MediaTitle.Text = "无播放";
+            PlayPauseButton.Content = "▶";
+        }
+        else
+        {
+            var showArtist = string.Equals(_cfg.MediaShowField, "artist", StringComparison.OrdinalIgnoreCase);
+            var text = showArtist ? info.Artist : info.Title;
+            if (string.IsNullOrWhiteSpace(text))
+                text = showArtist ? info.Title : info.Artist;
+            if (string.IsNullOrWhiteSpace(text))
+                text = "未知音频";
+            MediaTitle.Text = text.Length > 40 ? text.Substring(0, 40) + "…" : text;
+            PlayPauseButton.Content = info.IsPlaying ? "⏸" : "▶";
+        }
+    }
+
+    private void PlayPauseButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_media == null) return;
+        _ = TogglePlayPauseAsync();
+    }
+
+    private async Task TogglePlayPauseAsync()
+    {
+        try
+        {
+            if (_media != null)
+                await _media.TogglePlayPauseAsync();
+        }
+        catch
+        {
+        }
+        await PollMediaAsync();
+    }
+
+    private void UpdateVolumeUi()
+    {
+        if (_suppressVolumeEvent) return;
+        _suppressVolumeEvent = true;
+        try
+        {
+            VolumeSlider.Value = MediaWatcher.GetMasterVolume();
+        }
+        finally
+        {
+            _suppressVolumeEvent = false;
+        }
+    }
+
+    private void VolumeSlider_ValueChanged(
+        object sender, System.Windows.RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_suppressVolumeEvent) return;
+        if (VolumeSlider == null) return;
+        MediaWatcher.SetMasterVolume((float)VolumeSlider.Value);
     }
 
     private void Window_MouseMove(object sender, MouseEventArgs e)

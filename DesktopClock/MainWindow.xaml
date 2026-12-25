@@ -40,14 +40,54 @@
             </Border.Effect>
         </Border>
 
-        <TextBlock x:Name="ClockText"
-                   Text="00:00"
-                   Foreground="#00FF9C"
-                   FontSize="48"
-                   FontWeight="Bold"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center"
-                   TextAlignment="Center"
-                   Margin="14,8"/>
+        <!-- 内容：时间 + 悬停时显示的后台音频信息 -->
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                    x:Name="ContentPanel">
+            <TextBlock x:Name="ClockText"
+                       Text="00:00"
+                       Foreground="#00FF9C"
+                       FontSize="48"
+                       FontWeight="Bold"
+                       HorizontalAlignment="Center"
+                       TextAlignment="Center"
+                       Margin="14,8"/>
+
+            <!-- 媒体信息：只在悬停时显示（悬停卡片里），内容由代码填充 -->
+            <StackPanel x:Name="MediaPanel"
+                        Orientation="Vertical"
+                        HorizontalAlignment="Center"
+                        Margin="10,0,10,10"
+                        Visibility="Collapsed">
+                <TextBlock x:Name="MediaTitle"
+                           Text="无播放"
+                           Foreground="#F2F2F2"
+                           FontSize="12"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           MaxWidth="240"/>
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Center"
+                            Margin="0,6,0,0">
+                    <Button x:Name="PlayPauseButton"
+                            Content="▶"
+                            Width="28" Height="24"
+                            FontSize="12"
+                            Padding="0"
+                            Margin="0,0,8,0"
+                            Focusable="False"
+                            Click="PlayPauseButton_Click"/>
+                    <TextBlock Text="🔊" Foreground="#F2F2F2" FontSize="12"
+                               VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <Slider x:Name="VolumeSlider"
+                            Width="110"
+                            Minimum="0" Maximum="1"
+                            SmallChange="0.05" LargeChange="0.1"
+                            VerticalAlignment="Center"
+                            Focusable="False"
+                            ValueChanged="VolumeSlider_ValueChanged"/>
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
     </Grid>
 </Window>

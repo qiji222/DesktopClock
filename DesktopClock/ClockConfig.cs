@@ -44,6 +44,19 @@ public class ClockConfig
     public int ResizeHandle { get; set; } = 9;
     public double ResizeSensitivity { get; set; } = 0.6;
 
+    // ---- 后台音频（方式 A：SMTC 会话）----
+    /// <summary>总开关：是否显示后台音频功能。</summary>
+    public bool ShowMedia { get; set; } = true;
+
+    /// <summary>允许的会话源关键字（不区分大小写，匹配 AppUserModelId）；空=全部。</summary>
+    public string[] MediaSources { get; set; } = new[] { "chrome", "msedge" };
+
+    /// <summary>显示字段：title = 歌名，artist = 歌手。</summary>
+    public string MediaShowField { get; set; } = "title";
+
+    /// <summary>刷新间隔（毫秒）。</summary>
+    public int MediaRefreshMs { get; set; } = 1000;
+
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
         PropertyNameCaseInsensitive = true,

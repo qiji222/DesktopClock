@@ -561,6 +561,12 @@ public partial class MainWindow : Window
     {
         _cfg.ShowMedia = !_cfg.ShowMedia;
         SaveConfig();
+        ToggleShowMediaState();
+    }
+
+    /// <summary>按当前 _cfg.ShowMedia 应用显示/监听状态（菜单点击和配置热加载共用）。</summary>
+    private void ToggleShowMediaState()
+    {
         MediaPanel.Visibility = _cfg.ShowMedia && _hovered
             ? Visibility.Visible
             : Visibility.Collapsed;
@@ -658,18 +664,79 @@ public partial class MainWindow : Window
             try
             {
                 var cfg = ClockConfig.Load(_configPath);
+
+                // 字体 / 字号 / 颜色 / 透明度
                 if (Math.Abs(cfg.FontSize - ClockText.FontSize) > 0.01)
                 {
                     ClockText.FontSize = Math.Clamp(cfg.FontSize, cfg.MinFontSize, cfg.MaxFontSize);
+                    _cfg.FontSize = cfg.FontSize;
+                }
+                if (!string.Equals(cfg.FontFamily, _cfg.FontFamily, StringComparison.Ordinal)
+                    || cfg.Bold != _cfg.Bold)
+                {
+                    _cfg.FontFamily = cfg.FontFamily;
+                    _cfg.Bold = cfg.Bold;
+                    ClockText.FontFamily = new FontFamily(cfg.FontFamily);
+                    ClockText.FontWeight = cfg.Bold ? FontWeights.Bold : FontWeights.Normal;
                 }
                 var color = ToColor(cfg.RgbColor);
                 if (ClockText.Foreground is SolidColorBrush b && b.Color != color)
                 {
                     ClockText.Foreground = new SolidColorBrush(color);
+                    _cfg.RgbColor = cfg.RgbColor;
                 }
                 if (Math.Abs(cfg.Opacity - Opacity) > 0.001)
                 {
                     Opacity = Math.Clamp(cfg.Opacity, 0.1, 1.0);
+                    _cfg.Opacity = cfg.Opacity;
+                }
+
+                // 置顶
+                if (cfg.Topmost != _cfg.Topmost)
+                {
+                    _cfg.Topmost = cfg.Topmost;
+                    Topmost = cfg.Topmost;
+                }
+
+                // 窗口最小尺寸
+                if (cfg.MinWindowWidth != _cfg.MinWindowWidth || cfg.MinWindowHeight != _cfg.MinWindowHeight)
+                {
+                    _cfg.MinWindowWidth = cfg.MinWindowWidth;
+                    _cfg.MinWindowHeight = cfg.MinWindowHeight;
+                    MinWidth = Math.Max(80, cfg.MinWindowWidth);
+                    MinHeight = Math.Max(60, cfg.MinWindowHeight);
+                }
+
+                // 悬停效果 / 底板颜色
+                if (cfg.HoverEffect != _cfg.HoverEffect
+                    || cfg.HoverBgAlpha != _cfg.HoverBgAlpha
+                    || !RgbEquals(cfg.HoverBg, _cfg.HoverBg))
+                {
+                    _cfg.HoverEffect = cfg.HoverEffect;
+                    _cfg.HoverBg = cfg.HoverBg;
+                    _cfg.HoverBgAlpha = cfg.HoverBgAlpha;
+                    ApplyHoverVisual();
+                }
+
+                // 后台音频相关
+                if (cfg.ShowMedia != _cfg.ShowMedia)
+                {
+                    _cfg.ShowMedia = cfg.ShowMedia;
+                    ToggleShowMediaState();
+                }
+                if (!string.Equals(cfg.MediaShowField, _cfg.MediaShowField, StringComparison.OrdinalIgnoreCase))
+                {
+                    _cfg.MediaShowField = cfg.MediaShowField;
+                    UpdateMediaUi(force: true);
+                }
+                if (cfg.MediaRefreshMs != _cfg.MediaRefreshMs)
+                {
+                    _cfg.MediaRefreshMs = cfg.MediaRefreshMs;
+                }
+                if (!StringArrayEquals(cfg.MediaSources, _cfg.MediaSources))
+                {
+                    _cfg.MediaSources = cfg.MediaSources;
+                    _media?.SetSources(_cfg.MediaSources ?? Array.Empty<string>());
                 }
             }
             catch
@@ -677,5 +744,23 @@ public partial class MainWindow : Window
             }
         };
         timer.Start();
+    }
+
+    private static bool RgbEquals(int[] a, int[] b)
+    {
+        if (a.Length != b.Length) return false;
+        for (var i = 0; i < a.Length; i++)
+            if (a[i] != b[i]) return false;
+        return true;
+    }
+
+    private static bool StringArrayEquals(string[]? a, string[]? b)
+    {
+        var x = a ?? Array.Empty<string>();
+        var y = b ?? Array.Empty<string>();
+        if (x.Length != y.Length) return false;
+        for (var i = 0; i < x.Length; i++)
+            if (!string.Equals(x[i], y[i], StringComparison.OrdinalIgnoreCase)) return false;
+        return true;
     }
 }

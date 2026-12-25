@@ -25,13 +25,24 @@ public sealed class MediaWatcher
 {
     private GlobalSystemMediaTransportControlsSessionManager? _manager;
     private GlobalSystemMediaTransportControlsSession? _session;
-    private readonly string[] _sources;
+    private string[] _sources;
 
     public MediaWatcher(IEnumerable<string> sources)
     {
-        _sources = sources.Where(s => !string.IsNullOrWhiteSpace(s))
-                          .Select(s => s.Trim().ToLowerInvariant())
-                          .ToArray();
+        _sources = NormalizeSources(sources);
+    }
+
+    private static string[] NormalizeSources(IEnumerable<string> sources)
+    {
+        return sources.Where(s => !string.IsNullOrWhiteSpace(s))
+                      .Select(s => s.Trim().ToLowerInvariant())
+                      .ToArray();
+    }
+
+    /// <summary>运行中修改过滤源（热加载用），立即生效，不用重启。</summary>
+    public void SetSources(IEnumerable<string> sources)
+    {
+        _sources = NormalizeSources(sources);
     }
 
     private static async Task<GlobalSystemMediaTransportControlsSessionManager?> GetManagerAsync()

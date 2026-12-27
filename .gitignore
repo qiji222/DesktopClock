@@ -2,6 +2,10 @@
 bin/
 obj/
 
+# 发布输出与运行时解压临时目录
+publish/
+.bundle_tmp/
+
 # 代码签名证书：私钥 (.pfx) 绝不能提交；公钥证书 (.cer) 也一并忽略
 *.pfx
 *.cer

@@ -196,6 +196,8 @@ desktop_clock_cs/
 ├── LICENSE
 ├── .gitignore
 ├── .vscode/            tasks.json / settings.json
+├── tools/              ListMediaSources：列出系统媒体会话源 ID
+│   └── ListMediaSources/
 └── DesktopClock/
     ├── DesktopClock.csproj
     ├── App.xaml / App.xaml.cs          启动：定位配置文件、创建窗口
@@ -434,6 +436,8 @@ desktop_clock_cs/
 ├── LICENSE
 ├── .gitignore
 ├── .vscode/             tasks.json / settings.json
+├── tools/               ListMediaSources: list system media session source IDs
+│   └── ListMediaSources/
 └── DesktopClock/
     ├── DesktopClock.csproj
     ├── App.xaml / App.xaml.cs          Startup: locate config, create window
